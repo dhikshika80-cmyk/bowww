@@ -41,8 +41,9 @@
 
   const BASINS = [
     {
-      name: "Basin I — Basalt Shelf",
-      lightDuration: 55,
+      name: "Basin I — Guided Starter (Calm Shelf)",
+      guided: true,
+      lightDuration: 65,
       pressurePeriod: 7.5,
       spawn: { x: 64, y: 430 },
       platforms: [
@@ -53,10 +54,7 @@
         { x: 700, y: 235, w: 180, h: 18 },
         { x: 110, y: 210, w: 180, h: 18 }
       ],
-      geysers: [
-        { x: 335, y: 492, w: 34, maxH: 230, phase: 0.0 },
-        { x: 600, y: 492, w: 34, maxH: 250, phase: 0.5 }
-      ],
+      geysers: [],
       rigs: [
         { x: 205, y: 390, captured: false, focus: 0 },
         { x: 785, y: 235, captured: false, focus: 0 },
@@ -376,15 +374,30 @@
     const basin = BASINS[state.basinIndex];
     const lightRatio = state.lightLeft / state.lightMax;
 
-    // Background sky / cavern gradient
+    // Background sky / cavern gradient (low-contrast backdrop)
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#0b1118");
-    grad.addColorStop(1, "#162230");
+    grad.addColorStop(0, "#080d13");
+    grad.addColorStop(1, "#121c28");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    // Distant geothermal caldera ridges (low contrast to separate from foreground)
+    ctx.fillStyle = "#0e1620";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 320);
+    ctx.lineTo(140, 260);
+    ctx.lineTo(290, 305);
+    ctx.lineTo(470, 225);
+    ctx.lineTo(660, 290);
+    ctx.lineTo(820, 240);
+    ctx.lineTo(W, 285);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
     // Subtle geothermal glow
-    ctx.fillStyle = state.zeroFriction ? "rgba(34, 211, 238, 0.05)" : "rgba(245, 158, 11, 0.05)";
+    ctx.fillStyle = state.zeroFriction ? "rgba(34, 211, 238, 0.04)" : "rgba(245, 158, 11, 0.04)";
     ctx.fillRect(0, 0, W, H);
 
     // Draw geysers
@@ -447,6 +460,26 @@
         ctx.lineWidth = 3;
         ctx.stroke();
       }
+    }
+
+    // Guided starter hint on first rig; removed after first capture
+    if (basin.guided && state.rigs.length > 0 && !state.rigs[0].captured) {
+      const firstRig = state.rigs[0];
+      const hx = firstRig.x;
+      const hy = firstRig.y - 72;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(hx - 108, hy - 16, 216, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "600 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Hold E or Click Rig to Iris-Focus", hx, hy + 1);
+      ctx.textAlign = "left";
     }
 
     // Draw particles
