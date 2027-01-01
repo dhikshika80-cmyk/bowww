@@ -98,8 +98,9 @@
     {
       name: "Basin II — Caldera Span",
       activeEruptionConstraint: true,
-      lightDuration: 52,
-      pressurePeriod: 6.5,
+      tremorSpeed: 120,
+      lightDuration: 42,
+      pressurePeriod: 5.6,
       spawn: { x: 56, y: 430 },
       platforms: [
         { x: 0, y: 492, w: 250, h: 48 },
@@ -124,8 +125,9 @@
     {
       name: "Basin III — Crown Vent",
       activeEruptionConstraint: true,
-      lightDuration: 50,
-      pressurePeriod: 5.8,
+      tremorSpeed: 145,
+      lightDuration: 40,
+      pressurePeriod: 5.0,
       spawn: { x: 52, y: 430 },
       platforms: [
         { x: 0, y: 492, w: 210, h: 48 },
@@ -369,7 +371,7 @@
       const cycle = (state.pressureTime / basin.pressurePeriod) % 1;
       if (cycle > 0.7 && !state.zeroFriction && p.onGround && Math.abs(p.vx) < 10) {
         // High-pressure tremor nudges stationary high-friction players to reposition
-        p.vx += p.facing * 95 * dt;
+        p.vx += p.facing * (basin.tremorSpeed || 120) * dt;
       }
     }
 
