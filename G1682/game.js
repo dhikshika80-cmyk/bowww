@@ -97,6 +97,7 @@
     },
     {
       name: "Basin II — Caldera Span",
+      activeEruptionConstraint: true,
       lightDuration: 52,
       pressurePeriod: 6.5,
       spawn: { x: 56, y: 430 },
@@ -122,6 +123,7 @@
     },
     {
       name: "Basin III — Crown Vent",
+      activeEruptionConstraint: true,
       lightDuration: 50,
       pressurePeriod: 5.8,
       spawn: { x: 52, y: 430 },
@@ -351,6 +353,15 @@
       p.y = basin.spawn.y;
       p.vx = 0;
       p.vy = 0;
+    }
+
+    // Level 2+ constraint: active eruption pressure cycles force rapid repositioning
+    if (basin.activeEruptionConstraint) {
+      const cycle = (state.pressureTime / basin.pressurePeriod) % 1;
+      if (cycle > 0.7 && !state.zeroFriction && p.onGround && Math.abs(p.vx) < 10) {
+        // High-pressure tremor nudges stationary high-friction players to reposition
+        p.vx += p.facing * 95 * dt;
+      }
     }
 
     // Geyser eruption pressure columns block route & push player back
