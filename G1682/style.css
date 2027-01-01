@@ -74,10 +74,12 @@ body {
 
 .friction-high {
   color: var(--amber);
+  cursor: pointer;
 }
 
 .friction-zero {
   color: var(--cyan);
+  cursor: pointer;
 }
 
 .meter-track {

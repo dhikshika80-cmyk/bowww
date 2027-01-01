@@ -31,6 +31,29 @@
     y: 0
   };
 
+  function clearHeldInputs() {
+    keys.left = false;
+    keys.right = false;
+    keys.up = false;
+    keys.focus = false;
+    pointer.down = false;
+  }
+
+  function toggleFriction() {
+    if (state.mode !== "playing") return;
+    state.zeroFriction = !state.zeroFriction;
+  }
+
+  function stepIrisFocus(rig) {
+    if (!rig || rig.state === "completed") return;
+    rig.focus = Math.min(1, rig.focus + 0.18);
+    spawnSteam(rig.x, rig.y - 34, "rgba(34, 211, 238, 0.65)", 2);
+    if (rig.focus >= 1) {
+      rig.captured = true;
+      rig.state = "completed";
+      spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
+    }
+  }
   function getCanvasPoint(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -558,9 +581,15 @@
       keys.up = true;
       if (state.mode === "playing") e.preventDefault();
     }
-    if (e.code === "KeyE") keys.focus = true;
-    if (e.code === "KeyQ" && !e.repeat && state.mode === "playing") {
-      state.zeroFriction = !state.zeroFriction;
+    if (e.code === "KeyE") {
+      if (!e.repeat && state.mode === "playing") {
+        const selected = state.rigs.find((r) => r.state === "selected");
+        stepIrisFocus(selected);
+      }
+      keys.focus = true;
+    }
+    if (e.code === "KeyQ" && !e.repeat) {
+      toggleFriction();
     }
   });
 
@@ -573,12 +602,20 @@
 
   startBtn.addEventListener("click", startGame);
   retryBtn.addEventListener("click", startGame);
+  hudFriction.addEventListener("click", toggleFriction);
 
   canvas.addEventListener("pointerdown", (e) => {
     const pt = getCanvasPoint(e.clientX, e.clientY);
     pointer.down = true;
     pointer.x = pt.x;
     pointer.y = pt.y;
+
+    if (state.mode === "playing") {
+      const targetRig = state.rigs.find(
+        (r) => r.state !== "completed" && Math.hypot(pt.x - r.x, pt.y - (r.y - 34)) < 36
+      );
+      stepIrisFocus(targetRig);
+    }
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -591,6 +628,8 @@
   window.addEventListener("pointerup", () => {
     pointer.down = false;
   });
+
+  window.addEventListener("blur", clearHeldInputs);
 
   // Single requestAnimationFrame loop
   let lastTime = performance.now();
