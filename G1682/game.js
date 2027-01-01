@@ -244,17 +244,26 @@
     overlay.classList.remove("hidden");
   }
 
+  function getGeyserPhase(geyser, period) {
+    const cycle = ((state.pressureTime / period) + geyser.phase) % 1;
+    if (cycle >= 0.45 && cycle < 0.60) return "warning";
+    if (cycle >= 0.60 && cycle < 0.85) return "active";
+    return "recovery";
+  }
+
   function getGeyserHeight(geyser, period) {
     const cycle = ((state.pressureTime / period) + geyser.phase) % 1;
-    // Pressure builds smoothly, then erupts for the upper 35% of the cycle
-    if (cycle < 0.55) return 14;
+    if (cycle < 0.60) return 14;
     if (cycle < 0.65) {
-      const t = (cycle - 0.55) / 0.1;
+      const t = (cycle - 0.60) / 0.05;
       return 14 + t * (geyser.maxH - 14);
     }
-    if (cycle < 0.9) return geyser.maxH;
-    const t = (cycle - 0.9) / 0.1;
-    return geyser.maxH - t * (geyser.maxH - 14);
+    if (cycle < 0.85) return geyser.maxH;
+    if (cycle < 0.92) {
+      const t = (cycle - 0.85) / 0.07;
+      return geyser.maxH - t * (geyser.maxH - 14);
+    }
+    return 14;
   }
 
   function spawnSteam(x, y, color, count = 2) {
@@ -515,19 +524,31 @@
     ctx.fillStyle = state.zeroFriction ? "rgba(34, 211, 238, 0.04)" : "rgba(245, 158, 11, 0.04)";
     ctx.fillRect(0, 0, W, H);
 
-    // Draw geysers
+    // Draw geysers (warning | active | recovery)
     for (const g of basin.geysers) {
+      const phase = getGeyserPhase(g, basin.pressurePeriod);
       const gh = getGeyserHeight(g, basin.pressurePeriod);
       const gy = g.y - gh;
 
+      // Visible warning zone before eruption
+      if (phase === "warning") {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+        ctx.fillRect(g.x, g.y - g.maxH, g.w, g.maxH);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(g.x, g.y - g.maxH, g.w, g.maxH);
+        ctx.setLineDash([]);
+      }
+
       // Vent nozzle
-      ctx.fillStyle = "#2b3746";
+      ctx.fillStyle = phase === "warning" ? "#f59e0b" : phase === "active" ? "#ef4444" : "#2b3746";
       ctx.fillRect(g.x - 4, g.y - 10, g.w + 8, 10);
 
       // Steam column
       const colGrad = ctx.createLinearGradient(g.x, g.y, g.x, gy);
-      colGrad.addColorStop(0, "rgba(239, 68, 68, 0.85)");
-      colGrad.addColorStop(1, "rgba(248, 113, 113, 0.15)");
+      colGrad.addColorStop(0, phase === "active" ? "rgba(239, 68, 68, 0.85)" : "rgba(148, 163, 184, 0.35)");
+      colGrad.addColorStop(1, phase === "active" ? "rgba(248, 113, 113, 0.15)" : "rgba(148, 163, 184, 0.05)");
       ctx.fillStyle = colGrad;
       ctx.fillRect(g.x, gy, g.w, gh);
     }
