@@ -284,6 +284,17 @@
     overlay.classList.add("hidden");
   }
 
+  function retryStage() {
+    state.popups = [];
+    clearHeldInputs();
+    loadBasin(state.basinIndex);
+    state.mode = "playing";
+    nextBtn.classList.add("hidden");
+    startBtn.classList.remove("hidden");
+    overlay.classList.add("hidden");
+    updateHUD(0);
+  }
+
   function startNextBasin() {
     state.popups = [];
     clearHeldInputs();
@@ -793,7 +804,7 @@
       toggleFriction();
     }
     if (e.code === "KeyR" && !e.repeat) {
-      startGame();
+      retryStage();
     }
     if (e.code === "KeyM" && !e.repeat) {
       toggleMute();
@@ -809,7 +820,7 @@
 
   startBtn.addEventListener("click", startGame);
   nextBtn.addEventListener("click", startNextBasin);
-  retryBtn.addEventListener("click", startGame);
+  retryBtn.addEventListener("click", retryStage);
   muteBtn.addEventListener("click", toggleMute);
   hudFriction.addEventListener("click", toggleFriction);
 
