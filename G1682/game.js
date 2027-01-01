@@ -6,6 +6,7 @@
   const overlayTitle = document.getElementById("overlay-title");
   const overlayDesc = document.getElementById("overlay-desc");
   const startBtn = document.getElementById("startBtn");
+  const retryBtn = document.getElementById("retryBtn");
 
   const hudBasin = document.getElementById("hud-basin");
   const hudCaptures = document.getElementById("hud-captures");
@@ -23,6 +24,20 @@
     up: false,
     focus: false
   };
+
+  const pointer = {
+    down: false,
+    x: 0,
+    y: 0
+  };
+
+  function getCanvasPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
+    };
+  }
 
   const BASINS = [
     {
@@ -294,8 +309,9 @@
       const dx = (p.x + p.w / 2) - rig.x;
       const dy = (p.y + p.h) - rig.y;
       const near = Math.abs(dx) < 38 && Math.abs(dy) < 42;
+      const pointerOnRig = pointer.down && Math.hypot(pointer.x - rig.x, pointer.y - (rig.y - 34)) < 36;
 
-      if (near && keys.focus) {
+      if (near && (keys.focus || pointerOnRig)) {
         rig.focus = Math.min(1, rig.focus + dt * 0.95);
         if (Math.random() < 0.35) {
           spawnSteam(rig.x, rig.y - 34, "rgba(34, 211, 238, 0.65)", 1);
@@ -488,6 +504,25 @@
   });
 
   startBtn.addEventListener("click", startGame);
+  retryBtn.addEventListener("click", startGame);
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pt = getCanvasPoint(e.clientX, e.clientY);
+    pointer.down = true;
+    pointer.x = pt.x;
+    pointer.y = pt.y;
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointer.down) return;
+    const pt = getCanvasPoint(e.clientX, e.clientY);
+    pointer.x = pt.x;
+    pointer.y = pt.y;
+  });
+
+  window.addEventListener("pointerup", () => {
+    pointer.down = false;
+  });
 
   // Single requestAnimationFrame loop
   let lastTime = performance.now();
