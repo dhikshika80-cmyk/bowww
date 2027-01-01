@@ -134,6 +134,24 @@
     }
   };
 
+  function createRig(r) {
+    return {
+      x: r.x,
+      y: r.y,
+      shape: { type: "circle", radius: 18, pedestalW: 16, pedestalH: 24 },
+      state: "idle", // "idle" | "selected" | "completed"
+      captured: false,
+      focus: 0,
+      reset: {
+        x: r.x,
+        y: r.y,
+        state: "idle",
+        captured: false,
+        focus: 0
+      }
+    };
+  }
+
   function loadBasin(index) {
     const b = BASINS[index];
     state.basinIndex = index;
@@ -142,7 +160,7 @@
     state.lightLeft = b.lightDuration;
     state.pressureTime = 0;
     state.particles = [];
-    state.rigs = b.rigs.map((r) => ({ x: r.x, y: r.y, captured: false, focus: 0 }));
+    state.rigs = b.rigs.map(createRig);
 
     state.player.x = b.spawn.x;
     state.player.y = b.spawn.y;
@@ -297,10 +315,10 @@
       }
     }
 
-    // Vent-steam aperture rigs: hold E near rig to iris-focus shutter blades
+    // Vent-steam aperture rigs: hold E or click near rig to iris-focus shutter blades
     let capturedCount = 0;
     for (const rig of state.rigs) {
-      if (rig.captured) {
+      if (rig.state === "completed") {
         capturedCount++;
         continue;
       }
@@ -309,6 +327,8 @@
       const near = Math.abs(dx) < 38 && Math.abs(dy) < 42;
       const pointerOnRig = pointer.down && Math.hypot(pointer.x - rig.x, pointer.y - (rig.y - 34)) < 36;
 
+      rig.state = near || pointerOnRig ? "selected" : "idle";
+
       if (near && (keys.focus || pointerOnRig)) {
         rig.focus = Math.min(1, rig.focus + dt * 0.95);
         if (Math.random() < 0.35) {
@@ -316,6 +336,7 @@
         }
         if (rig.focus >= 1) {
           rig.captured = true;
+          rig.state = "completed";
           capturedCount++;
           spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
         }
@@ -427,35 +448,49 @@
       ctx.fillRect(plat.x, plat.y, plat.w, 3);
     }
 
-    // Draw vent-steam aperture rigs & iris-focus shutter blades
+    // Draw vent-steam aperture rigs & iris-focus shutter blades (idle | selected | completed)
     for (const rig of state.rigs) {
       const cx = rig.x;
       const cy = rig.y - 34;
+      const r = rig.shape.radius;
 
       // Pedestal
-      ctx.fillStyle = "#334155";
-      ctx.fillRect(cx - 8, rig.y - 24, 16, 24);
+      ctx.fillStyle = rig.state === "completed" ? "#1e3a2f" : "#334155";
+      ctx.fillRect(cx - rig.shape.pedestalW / 2, rig.y - rig.shape.pedestalH, rig.shape.pedestalW, rig.shape.pedestalH);
+
+      // Selected outer reticle ring
+      if (rig.state === "selected") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(253, 230, 138, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
 
       // Aperture housing
       ctx.beginPath();
-      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-      ctx.fillStyle = "#0f172a";
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = rig.state === "completed" ? "#0d261e" : "#0f172a";
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = rig.captured ? "#34d399" : "#22d3ee";
+      ctx.lineWidth = rig.state === "selected" ? 3 : 2.5;
+      ctx.strokeStyle =
+        rig.state === "completed" ? "#34d399" :
+        rig.state === "selected" ? "#fde68a" : "#22d3ee";
       ctx.stroke();
 
       // Iris shutter blades (close inward as focus -> 1)
-      const apertureRadius = Math.max(2, 14 * (1 - rig.focus * 0.82));
+      const apertureRadius = Math.max(2, (r - 4) * (1 - rig.focus * 0.82));
       ctx.beginPath();
       ctx.arc(cx, cy, apertureRadius, 0, Math.PI * 2);
-      ctx.fillStyle = rig.captured ? "#fde68a" : "rgba(245, 158, 11, 0.35)";
+      ctx.fillStyle =
+        rig.state === "completed" ? "#fde68a" :
+        rig.state === "selected" ? "rgba(245, 158, 11, 0.65)" : "rgba(34, 211, 238, 0.25)";
       ctx.fill();
 
       // Focus progress ring
-      if (!rig.captured && rig.focus > 0) {
+      if (rig.state !== "completed" && rig.focus > 0) {
         ctx.beginPath();
-        ctx.arc(cx, cy, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rig.focus);
+        ctx.arc(cx, cy, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rig.focus);
         ctx.strokeStyle = "#fde68a";
         ctx.lineWidth = 3;
         ctx.stroke();
