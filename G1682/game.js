@@ -10,6 +10,7 @@
 
   const hudBasin = document.getElementById("hud-basin");
   const hudCaptures = document.getElementById("hud-captures");
+  const hudScore = document.getElementById("hud-score");
   const hudFriction = document.getElementById("hud-friction");
   const hudLightBar = document.getElementById("hud-light-bar");
   const hudPressureBar = document.getElementById("hud-pressure-bar");
@@ -139,11 +140,13 @@
   const state = {
     mode: "menu", // menu | playing | gameover | victory
     basinIndex: 0,
+    score: 0,
     zeroFriction: false,
     lightLeft: 55,
     lightMax: 55,
     pressureTime: 0,
     particles: [],
+    popups: [],
     rigs: [],
     player: {
       x: 64,
@@ -194,6 +197,8 @@
   }
 
   function startGame() {
+    state.score = 0;
+    state.popups = [];
     loadBasin(0);
     state.mode = "playing";
     overlay.classList.add("hidden");
@@ -361,6 +366,10 @@
           rig.captured = true;
           rig.state = "completed";
           capturedCount++;
+          const lightBonus = Math.round((state.lightLeft / state.lightMax) * 150);
+          const pts = 100 + lightBonus;
+          state.score += pts;
+          state.popups.push({ x: rig.x, y: rig.y - 58, text: `+${pts} SHARP`, life: 1.1 });
           spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
         }
       } else {
@@ -375,6 +384,14 @@
       pt.y += pt.vy * dt;
       pt.life -= dt;
       if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Update score popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 24 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
     }
 
     // Basin clear check
@@ -398,6 +415,7 @@
     const basin = BASINS[state.basinIndex];
     hudBasin.textContent = `${state.basinIndex + 1} / ${BASINS.length}`;
     hudCaptures.textContent = `${capturedCount} / ${state.rigs.length}`;
+    hudScore.textContent = String(state.score);
 
     if (state.zeroFriction) {
       hudFriction.textContent = "ZERO";
@@ -547,6 +565,17 @@
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Draw score popups
+    for (const pop of state.popups) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "700 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.textAlign = "left";
     }
     ctx.globalAlpha = 1;
 
