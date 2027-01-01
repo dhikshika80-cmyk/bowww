@@ -408,13 +408,17 @@
     if (capturedCount === state.rigs.length) {
       if (state.basinIndex + 1 < BASINS.length) {
         loadBasin(state.basinIndex + 1);
+        updateHUD(0);
+        return;
       } else {
         state.mode = "victory";
+        updateHUD(capturedCount);
         showEndOverlay(
           "ALL SILHOUETTES CAPTURED",
-          "You calibrated every vent-steam aperture rig across all geothermal basins before light faded.",
+          `Final Score: ${state.score}. You calibrated every vent-steam aperture rig across all geothermal basins before light faded.`,
           "PLAY AGAIN"
         );
+        return;
       }
     }
 
