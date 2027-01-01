@@ -8,6 +8,7 @@
   const startBtn = document.getElementById("startBtn");
   const nextBtn = document.getElementById("nextBtn");
   const retryBtn = document.getElementById("retryBtn");
+  const muteBtn = document.getElementById("muteBtn");
 
   const hudBasin = document.getElementById("hud-basin");
   const hudCaptures = document.getElementById("hud-captures");
@@ -36,6 +37,61 @@
     y: 0
   };
 
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playCue(type) {
+    if (state.muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "focus") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(700, now + 0.06);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } else if (type === "warning") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(175, now + 0.14);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } else if (type === "complete") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+  }
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    muteBtn.textContent = state.muted ? "SOUND: OFF" : "SOUND: ON";
+  }
+
   function clearHeldInputs() {
     keys.left = false;
     keys.right = false;
@@ -53,6 +109,7 @@
     if (!rig || rig.state === "completed") return;
     rig.captured = true;
     rig.state = "completed";
+    playCue("complete");
     const lightBonus = Math.round((state.lightLeft / state.lightMax) * 150);
     const pts = 100 + lightBonus;
     state.score += pts;
@@ -63,6 +120,7 @@
   function stepIrisFocus(rig) {
     if (!rig || rig.state === "completed") return;
     rig.focus = Math.min(1, rig.focus + 0.18);
+    playCue("focus");
     spawnSteam(rig.x, rig.y - 34, "rgba(34, 211, 238, 0.65)", 2);
     if (rig.focus >= 1) {
       completeRig(rig);
@@ -158,6 +216,7 @@
     mode: "menu", // menu | playing | gameover | victory
     basinIndex: 0,
     score: 0,
+    muted: false,
     zeroFriction: false,
     lightLeft: 55,
     lightMax: 55,
@@ -736,6 +795,9 @@
     if (e.code === "KeyR" && !e.repeat) {
       startGame();
     }
+    if (e.code === "KeyM" && !e.repeat) {
+      toggleMute();
+    }
   });
 
   window.addEventListener("keyup", (e) => {
@@ -748,6 +810,7 @@
   startBtn.addEventListener("click", startGame);
   nextBtn.addEventListener("click", startNextBasin);
   retryBtn.addEventListener("click", startGame);
+  muteBtn.addEventListener("click", toggleMute);
   hudFriction.addEventListener("click", toggleFriction);
 
   canvas.addEventListener("pointerdown", (e) => {
