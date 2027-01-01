@@ -45,14 +45,23 @@
     state.zeroFriction = !state.zeroFriction;
   }
 
+  function completeRig(rig) {
+    if (!rig || rig.state === "completed") return;
+    rig.captured = true;
+    rig.state = "completed";
+    const lightBonus = Math.round((state.lightLeft / state.lightMax) * 150);
+    const pts = 100 + lightBonus;
+    state.score += pts;
+    state.popups.push({ x: rig.x, y: rig.y - 58, text: `+${pts} SHARP`, life: 1.1 });
+    spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
+  }
+
   function stepIrisFocus(rig) {
     if (!rig || rig.state === "completed") return;
     rig.focus = Math.min(1, rig.focus + 0.18);
     spawnSteam(rig.x, rig.y - 34, "rgba(34, 211, 238, 0.65)", 2);
     if (rig.focus >= 1) {
-      rig.captured = true;
-      rig.state = "completed";
-      spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
+      completeRig(rig);
     }
   }
   function getCanvasPoint(clientX, clientY) {
@@ -350,9 +359,16 @@
         capturedCount++;
         continue;
       }
-      const dx = (p.x + p.w / 2) - rig.x;
-      const dy = (p.y + p.h) - rig.y;
-      const near = Math.abs(dx) < 38 && Math.abs(dy) < 42;
+      // Sprite-bounds contact check between player and rig
+      const rigLeft = rig.x - rig.shape.radius - 16;
+      const rigRight = rig.x + rig.shape.radius + 16;
+      const rigTop = rig.y - 52;
+      const rigBottom = rig.y + 4;
+      const near =
+        p.x + p.w > rigLeft &&
+        p.x < rigRight &&
+        p.y + p.h > rigTop &&
+        p.y < rigBottom;
       const pointerOnRig = pointer.down && Math.hypot(pointer.x - rig.x, pointer.y - (rig.y - 34)) < 36;
 
       rig.state = near || pointerOnRig ? "selected" : "idle";
@@ -363,14 +379,8 @@
           spawnSteam(rig.x, rig.y - 34, "rgba(34, 211, 238, 0.65)", 1);
         }
         if (rig.focus >= 1) {
-          rig.captured = true;
-          rig.state = "completed";
+          completeRig(rig);
           capturedCount++;
-          const lightBonus = Math.round((state.lightLeft / state.lightMax) * 150);
-          const pts = 100 + lightBonus;
-          state.score += pts;
-          state.popups.push({ x: rig.x, y: rig.y - 58, text: `+${pts} SHARP`, life: 1.1 });
-          spawnSteam(rig.x, rig.y - 36, "rgba(253, 230, 138, 0.9)", 10);
         }
       } else {
         rig.focus = Math.max(0, rig.focus - dt * 0.35);
