@@ -634,6 +634,9 @@
     if (e.code === "KeyQ" && !e.repeat) {
       toggleFriction();
     }
+    if (e.code === "KeyR" && !e.repeat) {
+      startGame();
+    }
   });
 
   window.addEventListener("keyup", (e) => {
