@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1682 — Vent-Steam Aperture</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar">
+      <div class="hud-group">
+        <span class="hud-label">BASIN</span>
+        <span id="hud-basin" class="hud-value">1 / 3</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SILHOUETTES</span>
+        <span id="hud-captures" class="hud-value">0 / 3</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">FRICTION</span>
+        <span id="hud-friction" class="hud-value friction-high">HIGH</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">LIGHT</span>
+        <div class="meter-track">
+          <div id="hud-light-bar" class="meter-fill light-fill"></div>
+        </div>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">PRESSURE</span>
+        <div class="meter-track">
+          <div id="hud-pressure-bar" class="meter-fill pressure-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="badge">G1682 // GEOTHERMAL BASIN</div>
+          <h1 id="overlay-title">VENT-STEAM APERTURE</h1>
+          <p id="overlay-desc">
+            Operate vent-steam aperture rigs across geothermal geyser basins.
+            Hold <strong>E</strong> at each rig to iris-focus its shutter blades and capture sharp silhouettes before light fades.
+            Press <strong>Q</strong> to alternate between <strong>HIGH-FRICTION</strong> and <strong>ZERO-FRICTION</strong> states before eruption pressure cycles block the route.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Move</div>
+            <div><kbd>W</kbd> / <kbd>Space</kbd> Jump</div>
+            <div><kbd>E</kbd> (Hold) Iris-Focus Rig</div>
+            <div><kbd>Q</kbd> Toggle Friction State</div>
+          </div>
+          <button id="startBtn" class="start-btn" type="button">START SHIFT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
