@@ -19,6 +19,9 @@
   const W = canvas.width;
   const H = canvas.height;
   const GRAVITY = 1350;
+  const prefersReducedMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const keys = {
     left: false,
@@ -159,6 +162,7 @@
     lightLeft: 55,
     lightMax: 55,
     pressureTime: 0,
+    invalidCueTimer: 0,
     particles: [],
     popups: [],
     rigs: [],
@@ -290,6 +294,7 @@
     const p = state.player;
 
     state.pressureTime += dt;
+    if (state.invalidCueTimer > 0) state.invalidCueTimer = Math.max(0, state.invalidCueTimer - dt);
     state.lightLeft = Math.max(0, state.lightLeft - dt);
     if (state.lightLeft <= 0) {
       state.mode = "gameover";
@@ -604,6 +609,33 @@
         rig.state === "selected" ? "rgba(245, 158, 11, 0.65)" : "rgba(34, 211, 238, 0.25)";
       ctx.fill();
 
+      // Clear success outline for completed rigs
+      if (rig.state === "completed") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Animated shutter-blade ticks (respects reduced motion)
+      if (rig.state !== "completed" && !prefersReducedMotion) {
+        const bladeAngle = rig.focus * Math.PI * 1.5;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(bladeAngle);
+        ctx.strokeStyle = rig.state === "selected" ? "rgba(253, 230, 138, 0.7)" : "rgba(34, 211, 238, 0.35)";
+        ctx.lineWidth = 1.5;
+        for (let b = 0; b < 4; b++) {
+          const a = (b * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * apertureRadius, Math.sin(a) * apertureRadius);
+          ctx.lineTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Focus progress ring
       if (rig.state !== "completed" && rig.focus > 0) {
         ctx.beginPath();
@@ -644,10 +676,10 @@
     }
     ctx.globalAlpha = 1;
 
-    // Draw score popups
+    // Draw score & invalid-action popups
     for (const pop of state.popups) {
       ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
-      ctx.fillStyle = "#fde68a";
+      ctx.fillStyle = pop.color || "#fde68a";
       ctx.font = "700 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(pop.text, pop.x, pop.y);
@@ -655,14 +687,15 @@
     }
     ctx.globalAlpha = 1;
 
-    // Draw player
+    // Draw player (with brief red invalid-action cue if active)
     const p = state.player;
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(p.x, p.y, p.w, p.h);
+    const shakeX = !prefersReducedMotion && state.invalidCueTimer > 0 ? Math.sin(state.invalidCueTimer * 60) * 3 : 0;
+    ctx.fillStyle = state.invalidCueTimer > 0 ? "#fca5a5" : "#e2e8f0";
+    ctx.fillRect(p.x + shakeX, p.y, p.w, p.h);
 
     // Visor
     ctx.fillStyle = state.zeroFriction ? "#22d3ee" : "#f59e0b";
-    const visorX = p.facing > 0 ? p.x + p.w - 10 : p.x + 2;
+    const visorX = p.facing > 0 ? p.x + shakeX + p.w - 10 : p.x + shakeX + 2;
     ctx.fillRect(visorX, p.y + 7, 8, 6);
 
     // Ambient light fade vignette
@@ -689,7 +722,11 @@
     if (e.code === "KeyE") {
       if (!e.repeat && state.mode === "playing") {
         const selected = state.rigs.find((r) => r.state === "selected");
-        stepIrisFocus(selected);
+        if (selected) {
+          stepIrisFocus(selected);
+        } else {
+          triggerInvalidCue();
+        }
       }
       keys.focus = true;
     }
@@ -723,7 +760,11 @@
       const targetRig = state.rigs.find(
         (r) => r.state !== "completed" && Math.hypot(pt.x - r.x, pt.y - (r.y - 34)) < 36
       );
-      stepIrisFocus(targetRig);
+      if (targetRig) {
+        stepIrisFocus(targetRig);
+      } else {
+        triggerInvalidCue();
+      }
     }
   });
 
