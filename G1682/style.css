@@ -221,6 +221,10 @@ kbd {
   transform: translateY(0);
 }
 
+.hidden {
+  display: none;
+}
+
 .footer-bar {
   display: flex;
   align-items: center;

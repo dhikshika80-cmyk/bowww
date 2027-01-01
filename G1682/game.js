@@ -6,6 +6,7 @@
   const overlayTitle = document.getElementById("overlay-title");
   const overlayDesc = document.getElementById("overlay-desc");
   const startBtn = document.getElementById("startBtn");
+  const nextBtn = document.getElementById("nextBtn");
   const retryBtn = document.getElementById("retryBtn");
 
   const hudBasin = document.getElementById("hud-basin");
@@ -208,15 +209,36 @@
   function startGame() {
     state.score = 0;
     state.popups = [];
+    clearHeldInputs();
     loadBasin(0);
     state.mode = "playing";
+    startBtn.classList.remove("hidden");
+    nextBtn.classList.add("hidden");
     overlay.classList.add("hidden");
   }
 
-  function showEndOverlay(title, desc, btnLabel) {
+  function startNextBasin() {
+    state.popups = [];
+    clearHeldInputs();
+    loadBasin(state.basinIndex + 1);
+    state.mode = "playing";
+    nextBtn.classList.add("hidden");
+    startBtn.classList.remove("hidden");
+    overlay.classList.add("hidden");
+    updateHUD(0);
+  }
+
+  function showEndOverlay(title, desc, btnLabel, showNext = false) {
     overlayTitle.textContent = title;
     overlayDesc.textContent = desc;
-    startBtn.textContent = btnLabel;
+    if (showNext) {
+      startBtn.classList.add("hidden");
+      nextBtn.classList.remove("hidden");
+    } else {
+      nextBtn.classList.add("hidden");
+      startBtn.classList.remove("hidden");
+      startBtn.textContent = btnLabel;
+    }
     overlay.classList.remove("hidden");
   }
 
@@ -407,8 +429,14 @@
     // Basin clear check
     if (capturedCount === state.rigs.length) {
       if (state.basinIndex + 1 < BASINS.length) {
-        loadBasin(state.basinIndex + 1);
-        updateHUD(0);
+        state.mode = "level_complete";
+        updateHUD(capturedCount);
+        showEndOverlay(
+          "BASIN CLEARED",
+          `All ${state.rigs.length} silhouettes captured. Advance to ${BASINS[state.basinIndex + 1].name} where active eruption pressure cycles block the route.`,
+          "NEXT BASIN",
+          true
+        );
         return;
       } else {
         state.mode = "victory";
@@ -647,6 +675,7 @@
   });
 
   startBtn.addEventListener("click", startGame);
+  nextBtn.addEventListener("click", startNextBasin);
   retryBtn.addEventListener("click", startGame);
   hudFriction.addEventListener("click", toggleFriction);
 
